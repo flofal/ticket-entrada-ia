@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="es-UY">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ticket de entrada — IA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --azul: #1A385E;
+  --verde: #017361;
+  --lavanda: #D7CAFF;
+  --menta: #E1FDCB;
+  --humo: #F5F5F5;
+  --tinta: #1f2330;
+  --gris-suave: #e6e6ea;
+  --rojo-suave: #b3261e;
+  --rojo-fondo: #FFE5E5;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  font-family: 'Raleway', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  background: var(--azul);
+  color: var(--tinta);
+  line-height: 1.5;
+}
+main {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+}
+h1, h2, h3 {
+  color: var(--azul);
+  font-weight: 700;
+  line-height: 1.2;
+  margin-top: 0;
+}
+h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); }
+h2 { font-size: clamp(1.3rem, 3vw, 1.9rem); margin-bottom: 0.5rem; }
+h3 { font-size: 1.05rem; margin-bottom: 0.75rem; }
+p { margin-top: 0; }
+
+button {
+  font-family: inherit;
+  font-size: 1rem;
+  padding: 0.85rem 1.5rem;
+  background: var(--verde);
+  color: white;
+  border: 2px solid var(--verde);
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: transform 0.08s, background 0.15s;
+}
+button:hover:not(:disabled) { transform: translateY(-2px); }
+button:focus-visible {
+  outline: 3px solid var(--azul);
+  outline-offset: 3px;
+}
+button:disabled { opacity: 0.55; cursor: default; }
+
+.progreso {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 1.5rem;
+}
+.progreso .punto {
+  flex: 1;
+  height: 8px;
+  background: var(--gris-suave);
+  border-radius: 4px;
+  transition: background 0.3s;
+}
+.progreso .punto.activa { background: var(--lavanda); }
+.progreso .punto.hecho { background: var(--verde); }
+
+.encabezado-est {
+  display: flex;
+  align-items: baseline;
+  margin-bottom: 0.5rem;
+}
+.numero-est {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--verde);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.card {
+  background: white;
+  border: 2px solid var(--lavanda);
+  border-radius: 16px;
+  padding: 1.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.pista {
+  background: var(--menta);
+  color: var(--azul);
+  padding: 0.9rem 1.15rem;
+  border-radius: 10px;
+  margin-top: 1rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+.pista.error {
+  background: var(--rojo-fondo);
+  color: var(--rojo-suave);
+}
+
+.acciones {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+  flex-wrap: wrap;
+}
+
+/* === Intro === */
+.intro { text-align: center; }
+.intro h1 { margin-bottom: 1.25rem; }
+.intro-imagen {
+  display: block;
+  margin: 0 auto 1.5rem;
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  border-radius: 12px;
+}
+.intro p { font-size: 1.1rem; text-align: left; }
+.intro .acciones { display: block; margin-top: 1.75rem; }
+.intro .acciones button { width: 100%; }
+
+/* === Estación 1: clasificar === */
+.items-clasificar { display: grid; gap: 0.7rem; margin-top: 1rem; }
+.item-ej {
+  background: white;
+  border: 2px solid var(--lavanda);
+  border-radius: 12px;
+  padding: 0.9rem 1.1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.item-ej.acertado {
+  border-color: var(--verde);
+  background: var(--menta);
+}
+.item-ej .texto-ej { flex: 1; min-width: 200px; font-weight: 500; }
+.item-ej .opciones { display: flex; gap: 0.5rem; align-items: center; }
+.item-ej .opciones button {
+  padding: 0.5rem 0.95rem;
+  font-size: 0.92rem;
+  background: white;
+  color: var(--azul);
+  border-color: var(--lavanda);
+}
+.item-ej .opciones button:hover:not(:disabled) { background: var(--lavanda); }
+.item-ej.acertado .opciones button { display: none; }
+.item-ej .marca-ok {
+  display: none;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--verde);
+}
+.item-ej.acertado .marca-ok { display: inline; }
+
+/* === Estación 2: drag and drop === */
+.mensajes-pool {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+  min-height: 60px;
+}
+.zonas-drop {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+.zona {
+  background: var(--humo);
+  border: 3px dashed var(--lavanda);
+  border-radius: 12px;
+  padding: 0.9rem;
+  min-height: 200px;
+  transition: border-color 0.15s, background 0.15s;
+}
+.zona.over {
+  border-color: var(--verde);
+  background: var(--menta);
+}
+.zona h3 {
+  margin: 0 0 0.6rem;
+  font-size: 0.95rem;
+  text-align: center;
+  letter-spacing: 0.05em;
+}
+.chip-mensaje {
+  background: white;
+  border: 2px solid var(--lavanda);
+  border-radius: 10px;
+  padding: 0.7rem 0.9rem;
+  cursor: grab;
+  font-size: 0.92rem;
+  user-select: none;
+  pointer-events: auto;
+}
+.chip-emoji {
+  display: inline-block;
+  margin-right: 0.55rem;
+  font-size: 1.15rem;
+  line-height: 1;
+  vertical-align: -2px;
+}
+.chip-mensaje + .chip-mensaje { margin-top: 0.5rem; }
+.chip-mensaje:active { cursor: grabbing; }
+.chip-mensaje.dragging { opacity: 0.4; }
+.chip-mensaje.bien {
+  border-color: var(--verde);
+  background: var(--menta);
+  cursor: default;
+}
+.chip-mensaje.sacude {
+  animation: sacudir 0.4s ease;
+  border-color: var(--rojo-suave);
+}
+@keyframes sacudir {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+/* === Estación 3: sesgo === */
+.casos-sesgo { display: grid; gap: 0.7rem; margin: 1rem 0 1.5rem; }
+.caso {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: white;
+  border: 2px solid var(--lavanda);
+  border-radius: 12px;
+  padding: 0.9rem;
+}
+.caso .icono {
+  width: 90px;
+  height: 90px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--humo);
+}
+.caso .icono img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.caso .info { flex: 1; }
+.caso .info-nombre { font-weight: 600; }
+.caso .respuesta-ia {
+  display: inline-block;
+  font-weight: 600;
+  padding: 0.35rem 0.7rem;
+  border-radius: 8px;
+  margin-top: 0.35rem;
+  font-size: 0.9rem;
+}
+.caso .respuesta-ia.ok { background: var(--menta); color: var(--azul); }
+.caso .respuesta-ia.mal { background: var(--rojo-fondo); color: var(--rojo-suave); }
+.opciones-sesgo { display: grid; gap: 0.5rem; }
+.opciones-sesgo button {
+  text-align: left;
+  background: white;
+  color: var(--tinta);
+  border: 2px solid var(--lavanda);
+  font-weight: 500;
+}
+.opciones-sesgo button:hover:not(:disabled) { background: var(--lavanda); }
+.opciones-sesgo button.acertado {
+  background: var(--menta);
+  border-color: var(--verde);
+  color: var(--azul);
+  font-weight: 700;
+}
+
+/* === Estación 4: alucinación === */
+.afirmaciones { display: grid; gap: 0.6rem; margin-top: 1rem; }
+.afirm {
+  background: white;
+  border: 2px solid var(--lavanda);
+  border-radius: 12px;
+  padding: 0.95rem 1.15rem;
+  cursor: pointer;
+  text-align: left;
+  font-size: 1rem;
+  font-family: inherit;
+  color: var(--tinta);
+  width: 100%;
+  font-weight: 500;
+  line-height: 1.45;
+}
+.afirm:hover:not(:disabled) { background: var(--humo); }
+.afirm.acertada {
+  background: var(--menta);
+  border-color: var(--verde);
+  color: var(--azul);
+  font-weight: 700;
+}
+
+/* === Cierre === */
+.cierre-final {
+  text-align: center;
+  padding: 3rem 1rem;
+}
+.cierre-final img {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  margin: 0 auto 1.5rem;
+  border-radius: 12px;
+}
+.cierre-final h1 { margin-bottom: 1rem; color: white; }
+.cierre-final p { font-size: 1.2rem; max-width: 560px; margin: 0.75rem auto; color: white; }
+.pasos-cierre {
+  list-style: none;
+  padding: 0;
+  margin: 1.5rem auto;
+  display: inline-block;
+  text-align: left;
+}
+.pasos-cierre li {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  color: white;
+  font-size: 1.15rem;
+  font-weight: 500;
+  margin-bottom: 0.75rem;
+}
+.pasos-cierre li:last-child { margin-bottom: 0; }
+.pasos-cierre .num {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--verde);
+  color: white;
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+@media (max-width: 540px) {
+  main { padding: 1.25rem 1rem 3rem; }
+  .card { padding: 1.25rem; }
+  .zonas-drop { grid-template-columns: 1fr; }
+  .item-ej { flex-direction: column; align-items: flex-start; }
+  .item-ej .opciones { width: 100%; justify-content: flex-start; }
+}
+</style>
+</head>
+<body>
+<main>
+
+<section id="intro">
+  <div class="card intro">
+    <h1>Ticket de entrada</h1>
+    <img class="intro-imagen" src="img/hero-intro.png" alt="Ilustración sobre inteligencia artificial">
+    <p>Antes de arrancar la clase de hoy, vamos a repasar lo que vimos en las últimas clases sobre IA.</p>
+
+    <p>Son 4 estaciones cortas. Pasá las 4 y validás tu ticket.</p>
+    <div class="acciones">
+      <button id="btn-empezar">Empezar</button>
+    </div>
+  </div>
+</section>
+
+<section id="contenedor-estaciones" hidden>
+  <div class="progreso" id="progreso"></div>
+  <div id="cuerpo-estacion"></div>
+</section>
+
+<section id="cierre" hidden>
+  <div class="cierre-final">
+    <img src="img/cierre.png" alt="Ticket validado">
+    <h1>Ticket validado</h1>
+    <ol class="pasos-cierre">
+      <li><span class="num">1</span>Sacá una captura de esta pantalla</li>
+      <li><span class="num">2</span>Subila a la Tarea 1 en Classroom</li>
+    </ol>
+    <p>Luego andá a hacer la tarea 2.</p>
+    <p>Si terminás, tenés los juegos de mecanografía, jugar sin volumen.</p>
+  </div>
+</section>
+
+</main>
+
+<script>
+// ============ DATOS ============
+const dataEstaciones = [
+  // ── Estación 1: IA vs IA generativa ──
+  {
+    titulo: 'IA que decide o IA que crea',
+    intro: 'No toda la IA hace lo mismo. Algunas <strong>deciden</strong> (clasifican, predicen, recomiendan). Otras <strong>crean</strong> (escriben, dibujan, componen). Marcá cada caso.',
+    tipo: 'clasificar',
+    items: [
+      { txt: 'Reconoce caras en una foto para etiquetarte', correcta: 'decide' },
+      { txt: 'Inventa un cuento sobre una zorra perdida en la sierra', correcta: 'crea' },
+      { txt: 'Filtra el spam de tu casilla de mail', correcta: 'decide' },
+      { txt: 'Genera una imagen de una vaca jugando al fútbol', correcta: 'crea' },
+      { txt: 'Recomienda la próxima serie en Netflix', correcta: 'decide' },
+      { txt: 'Compone una canción nueva al estilo de Drexler', correcta: 'crea' }
+    ],
+    opciones: [
+      { id: 'decide', label: 'Decide' },
+      { id: 'crea', label: 'Crea' }
+    ],
+    pistaError: {
+      'decide': 'No. Esa <em>crea</em> algo nuevo: un texto, imagen o audio que antes no existía. Probá la otra.',
+      'crea': 'No. Esa <em>decide</em> algo: clasifica, filtra o recomienda. No produce contenido nuevo. Probá la otra.'
+    }
+  },
+  // ── Estación 2: Etiquetar bien los datos (drag & drop) ──
+  {
+    titulo: 'Etiquetá bien los datos',
+    intro: 'Antes de entrenar un modelo hay que <strong>etiquetar</strong> los datos. Si las etiquetas están mal, el modelo aprende mal. Arrastrá cada mensaje a la columna que corresponde.',
+    tipo: 'dragdrop',
+    items: [
+      { id: 'm1', emoji: '📱', txt: '¡GANASTE UN IPHONE 16! Hacé click YA antes de que se acabe.', cat: 'spam' },
+      { id: 'm2', emoji: '📚', txt: 'Hola Sofi, te paso la tarea de mate. Beso, Cami.', cat: 'no-spam' },
+      { id: 'm3', emoji: '📦', txt: 'Tu paquete está en aduana. Pagá $40 acá para liberarlo.', cat: 'spam' },
+      { id: 'm4', emoji: '⛺', txt: 'Recordatorio: campamento sábado 8 am, traer linterna.', cat: 'no-spam' },
+      { id: 'm5', emoji: '📸', txt: 'URGENTE: tu cuenta de Instagram va a ser eliminada en 24 hs.', cat: 'spam' },
+      { id: 'm6', emoji: '🚌', txt: 'Mañana paro de ómnibus, salir antes de casa.', cat: 'no-spam' }
+    ],
+    zonas: [
+      { id: 'spam', label: 'SPAM' },
+      { id: 'no-spam', label: 'NO SPAM' }
+    ]
+  },
+  // ── Estación 3: Sesgo ──
+  {
+    titulo: 'La IA falla siempre en lo mismo',
+    intro: 'Esta IA fue entrenada para reconocer perros. Pero el dataset <strong>solo tenía perros grandes</strong> (golden, labradores, ovejeros). Mirá cómo responde a estos casos y después elegí.',
+    tipo: 'sesgo',
+    casos: [
+      { nombre: 'Labrador adulto',     img: 'labrador.png',  respuestaIA: 'Es perro',     correcta: true  },
+      { nombre: 'Chihuahua',           img: 'chihuahua.png', respuestaIA: 'No es perro',  correcta: false },
+      { nombre: 'Gato siamés',         img: 'siames.png',    respuestaIA: 'No es perro',  correcta: true  },
+      { nombre: 'Yorkshire terrier',   img: 'yorkshire.png', respuestaIA: 'No es perro',  correcta: false },
+      { nombre: 'Golden retriever',    img: 'golden.png',    respuestaIA: 'Es perro',     correcta: true  }
+    ],
+    pregunta: '¿Qué le faltó a esta IA en el entrenamiento?',
+    opciones: [
+      { txt: 'Más fotos de gatos',           correcta: false, pista: 'No. Con los gatos la IA acertó (dijo bien que no son perros). El problema está en otro lado.' },
+      { txt: 'Más fotos de perros chicos',   correcta: true },
+      { txt: 'Mejor calidad de cámara',      correcta: false, pista: 'No es la cámara. La IA no se confunde por la calidad, se confunde por algo que no vio nunca.' },
+      { txt: 'Más fotos en blanco y negro',  correcta: false, pista: 'El color no es el problema. Pensá: la IA falla siempre en el mismo tipo. ¿Qué tienen en común esos casos?' }
+    ]
+  },
+  // ── Estación 4: Alucinación ──
+  {
+    titulo: 'Una de estas la inventó',
+    intro: 'A veces la IA dice cosas con mucha seguridad, pero son inventadas. Eso se llama <strong>alucinación</strong>. Una de estas cuatro afirmaciones es falsa. Encontrala.',
+    tipo: 'alucinacion',
+    afirmaciones: [
+      { txt: 'La capital de Uruguay es Montevideo.', falsa: false },
+      { txt: 'El faro del Cerro de Montevideo, inaugurado en 1804, fue el primero del Río de la Plata.', falsa: false },
+      { txt: 'Jorge Drexler ganó un Oscar por la canción "Al otro lado del río".', falsa: false },
+      { txt: 'La bandera de Uruguay tiene 11 franjas que representan a los 11 departamentos originales.', falsa: true }
+    ],
+    pistaAcierto: 'Esa es. La bandera tiene <strong>9 franjas</strong>, no 11, y representan a los 9 departamentos originales. La IA inventó un dato que sonaba exacto y plausible: eso es alucinación.',
+    pistaError: 'Esa es cierta. Mirá las otras: ¿alguna tiene un número que suena específico pero te resulta raro?'
+  }
+];
+
+// ============ ESTADO ============
+let estacionActual = 0;
+const totalEstaciones = dataEstaciones.length;
+
+// ============ HELPERS ============
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+
+function mostrarSeccion(id) {
+  $$('main > section').forEach(s => s.hidden = true);
+  $('#' + id).hidden = false;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderProgreso() {
+  const cont = $('#progreso');
+  cont.innerHTML = '';
+  for (let i = 0; i < totalEstaciones; i++) {
+    const p = document.createElement('div');
+    p.className = 'punto';
+    if (i < estacionActual) p.classList.add('hecho');
+    else if (i === estacionActual) p.classList.add('activa');
+    cont.appendChild(p);
+  }
+}
+
+function siguienteEstacion() {
+  estacionActual++;
+  if (estacionActual >= totalEstaciones) {
+    mostrarSeccion('cierre');
+  } else {
+    renderEstacion();
+  }
+}
+
+function renderEstacion() {
+  renderProgreso();
+  mostrarSeccion('contenedor-estaciones');
+  const d = dataEstaciones[estacionActual];
+  const cuerpo = $('#cuerpo-estacion');
+  cuerpo.innerHTML = '';
+
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = `
+    <div class="encabezado-est">
+      <span class="numero-est">Estación ${estacionActual + 1} de ${totalEstaciones}</span>
+    </div>
+    <h2>${d.titulo}</h2>
+    <p>${d.intro}</p>
+    <div id="contenido-est"></div>
+  `;
+  cuerpo.appendChild(card);
+
+  if (d.tipo === 'clasificar')  renderClasificar(d);
+  if (d.tipo === 'dragdrop')    renderDragDrop(d);
+  if (d.tipo === 'sesgo')       renderSesgo(d);
+  if (d.tipo === 'alucinacion') renderAlucinacion(d);
+}
+
+// ====== Tipo: clasificar ======
+function renderClasificar(d) {
+  const cont = $('#contenido-est');
+  const wrap = document.createElement('div');
+  wrap.className = 'items-clasificar';
+
+  d.items.forEach((it, i) => {
+    const div = document.createElement('div');
+    div.className = 'item-ej';
+    div.dataset.idx = i;
+    div.innerHTML = `
+      <span class="texto-ej">${it.txt}</span>
+      <div class="opciones">
+        ${d.opciones.map(o => `<button data-val="${o.id}">${o.label}</button>`).join('')}
+        <span class="marca-ok" aria-label="Acertaste">✓</span>
+      </div>
+    `;
+    div.querySelectorAll('.opciones button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const pistaPrev = div.querySelector('.pista');
+        if (pistaPrev) pistaPrev.remove();
+        const val = btn.dataset.val;
+        if (val === it.correcta) {
+          div.classList.add('acertado');
+          chequearCompletoClasificar(d);
+        } else {
+          const p = document.createElement('div');
+          p.className = 'pista error';
+          p.innerHTML = d.pistaError[val] || 'Probá la otra.';
+          div.appendChild(p);
+        }
+      });
+    });
+    wrap.appendChild(div);
+  });
+  cont.appendChild(wrap);
+}
+
+function chequearCompletoClasificar(d) {
+  const acertados = $$('.item-ej.acertado').length;
+  if (acertados === d.items.length) {
+    mostrarBotonAvanzar(`Avanzar a estación ${estacionActual + 2}`);
+  }
+}
+
+// ====== Tipo: dragdrop ======
+function renderDragDrop(d) {
+  const cont = $('#contenido-est');
+
+  const tit = document.createElement('h3');
+  tit.textContent = 'Mensajes para clasificar';
+  tit.style.marginTop = '1.25rem';
+  cont.appendChild(tit);
+
+  const pool = document.createElement('div');
+  pool.className = 'mensajes-pool';
+  pool.id = 'pool';
+
+  d.items.forEach(it => {
+    const chip = crearChip(it);
+    pool.appendChild(chip);
+  });
+  cont.appendChild(pool);
+
+  const zonas = document.createElement('div');
+  zonas.className = 'zonas-drop';
+
+  d.zonas.forEach(z => {
+    const zona = document.createElement('div');
+    zona.className = 'zona';
+    zona.dataset.zona = z.id;
+    zona.innerHTML = `<h3>${z.label}</h3>`;
+
+    zona.addEventListener('dragover', e => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      zona.classList.add('over');
+    });
+    zona.addEventListener('dragleave', e => {
+      if (!zona.contains(e.relatedTarget)) zona.classList.remove('over');
+    });
+    zona.addEventListener('drop', e => {
+      e.preventDefault();
+      zona.classList.remove('over');
+      const id = e.dataTransfer.getData('text/plain');
+      const chip = document.querySelector(`.chip-mensaje[data-id="${id}"]`);
+      if (!chip || chip.classList.contains('bien')) return;
+      const correcto = chip.dataset.cat === z.id;
+      if (correcto) {
+        chip.classList.add('bien');
+        chip.draggable = false;
+        zona.appendChild(chip);
+        chequearCompletoDrag(d);
+      } else {
+        chip.classList.add('sacude');
+        setTimeout(() => chip.classList.remove('sacude'), 400);
+        mostrarPistaDrag(zona, z.id);
+      }
+    });
+    zonas.appendChild(zona);
+  });
+  cont.appendChild(zonas);
+}
+
+function crearChip(it) {
+  const chip = document.createElement('div');
+  chip.className = 'chip-mensaje';
+  chip.draggable = true;
+  chip.dataset.id = it.id;
+  chip.dataset.cat = it.cat;
+  chip.innerHTML = `<span class="chip-emoji" aria-hidden="true">${it.emoji}</span>${it.txt}`;
+  chip.addEventListener('dragstart', e => {
+    chip.classList.add('dragging');
+    e.dataTransfer.setData('text/plain', it.id);
+    e.dataTransfer.effectAllowed = 'move';
+  });
+  chip.addEventListener('dragend', () => chip.classList.remove('dragging'));
+  return chip;
+}
+
+function mostrarPistaDrag(zona, zonaId) {
+  let pista = zona.querySelector('.pista');
+  if (pista) pista.remove();
+  pista = document.createElement('div');
+  pista.className = 'pista error';
+  pista.textContent = zonaId === 'spam'
+    ? 'Ese mensaje no parece spam: no pide plata, no promete premios, no asusta. Probá la otra columna.'
+    : 'Mirá de nuevo: ¿ese mensaje promete algo demasiado bueno, asusta o pide datos urgentes? Eso es spam.';
+  zona.appendChild(pista);
+  setTimeout(() => { if (pista.parentNode) pista.remove(); }, 4500);
+}
+
+function chequearCompletoDrag(d) {
+  const total = d.items.length;
+  const colocados = $$('.zona .chip-mensaje.bien').length;
+  if (colocados === total) {
+    mostrarBotonAvanzar(`Avanzar a estación ${estacionActual + 2}`);
+  }
+}
+
+// ====== Tipo: sesgo ======
+function renderSesgo(d) {
+  const cont = $('#contenido-est');
+
+  const casos = document.createElement('div');
+  casos.className = 'casos-sesgo';
+
+  d.casos.forEach(c => {
+    const div = document.createElement('div');
+    div.className = 'caso';
+    div.innerHTML = `
+      <div class="icono"><img src="img/${c.img}" alt="${c.nombre}"></div>
+      <div class="info">
+        <div class="info-nombre">${c.nombre}</div>
+        <div class="respuesta-ia ${c.correcta ? 'ok' : 'mal'}">
+          IA dice: "${c.respuestaIA}" ${c.correcta ? '✓' : '✗'}
+        </div>
+      </div>
+    `;
+    casos.appendChild(div);
+  });
+  cont.appendChild(casos);
+
+  const preg = document.createElement('h3');
+  preg.textContent = d.pregunta;
+  preg.style.marginTop = '0.5rem';
+  cont.appendChild(preg);
+
+  const ops = document.createElement('div');
+  ops.className = 'opciones-sesgo';
+
+  d.opciones.forEach(o => {
+    const btn = document.createElement('button');
+    btn.textContent = o.txt;
+    btn.addEventListener('click', () => {
+      const pistaPrev = ops.querySelector('.pista');
+      if (pistaPrev) pistaPrev.remove();
+      if (o.correcta) {
+        btn.classList.add('acertado');
+        ops.querySelectorAll('button').forEach(b => b.disabled = true);
+        const p = document.createElement('div');
+        p.className = 'pista';
+        p.innerHTML = 'Eso. Como solo vio perros grandes, no aprendió a reconocer perros chicos. Cuando los datos cubren mal una parte de la realidad, el modelo <strong>falla siempre en lo mismo</strong>: eso es sesgo.';
+        ops.appendChild(p);
+        mostrarBotonAvanzar(`Avanzar a estación ${estacionActual + 2}`);
+      } else {
+        const p = document.createElement('div');
+        p.className = 'pista error';
+        p.innerHTML = o.pista;
+        ops.appendChild(p);
+      }
+    });
+    ops.appendChild(btn);
+  });
+  cont.appendChild(ops);
+}
+
+// ====== Tipo: alucinación ======
+function renderAlucinacion(d) {
+  const cont = $('#contenido-est');
+  const wrap = document.createElement('div');
+  wrap.className = 'afirmaciones';
+
+  d.afirmaciones.forEach((a, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'afirm';
+    btn.innerHTML = `<strong>${i + 1}.</strong> ${a.txt}`;
+    btn.addEventListener('click', () => {
+      const pistaPrev = cont.querySelector('.pista');
+      if (pistaPrev) pistaPrev.remove();
+      if (a.falsa) {
+        btn.classList.add('acertada');
+        wrap.querySelectorAll('button').forEach(b => b.disabled = true);
+        const p = document.createElement('div');
+        p.className = 'pista';
+        p.innerHTML = d.pistaAcierto;
+        cont.appendChild(p);
+        mostrarBotonAvanzar('Terminar');
+      } else {
+        const p = document.createElement('div');
+        p.className = 'pista error';
+        p.innerHTML = d.pistaError;
+        cont.appendChild(p);
+      }
+    });
+    wrap.appendChild(btn);
+  });
+  cont.appendChild(wrap);
+}
+
+// ====== Botón avanzar ======
+function mostrarBotonAvanzar(label) {
+  const card = $('#cuerpo-estacion .card');
+  let acciones = card.querySelector('.acciones');
+  if (acciones) acciones.remove();
+  acciones = document.createElement('div');
+  acciones.className = 'acciones';
+  const btn = document.createElement('button');
+  btn.textContent = label;
+  btn.addEventListener('click', siguienteEstacion);
+  acciones.appendChild(btn);
+  card.appendChild(acciones);
+  btn.focus();
+}
+
+// ============ INICIO ============
+$('#btn-empezar').addEventListener('click', () => {
+  estacionActual = 0;
+  renderEstacion();
+});
+</script>
+</body>
+</html>
